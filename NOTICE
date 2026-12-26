@@ -1,0 +1,18 @@
+LEVER_TAG
+Copyright 2026 Leverware
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+Parts made by others
+
+In this repository:
+
+- Fragment Mono, the typeface (renderer/fonts/FragmentMono-Regular.ttf).
+  SIL Open Font License, Version 1.1. See renderer/fonts/OFL.txt.
+
+Added to the ready-to-use downloads when they are built:
+
+- Electron, the frame the program runs in. MIT licence.
+- Chromium and Node.js, inside Electron. BSD-style, MIT and other open
+  licences. Their full notices are in the files LICENSE.electron.txt and
+  LICENSES.chromium.html inside each download.

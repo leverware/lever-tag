@@ -1,0 +1,72 @@
+{
+  "name": "lever-tag",
+  "productName": "LEVER_TAG",
+  "version": "0.1.0",
+  "electronVersion": "45.8.2",
+  "description": "Shows what is in a music folder, plays it at one loudness, finds duplicates and tags tracks.",
+  "main": "main.js",
+  "license": "Apache-2.0",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.leverware.lever-tag",
+    "productName": "LEVER_TAG",
+    "copyright": "Leverware",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "vocab/**/*",
+      "package.json",
+      "LICENSE",
+      "NOTICE"
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "identity": null,
+      "minimumSystemVersion": "13.0",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "NSDesktopFolderUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
+        "NSDocumentsFolderUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
+        "NSDownloadsFolderUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
+        "NSRemovableVolumesUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
+        "NSNetworkVolumesUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files."
+      }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    }
+  },
+  "author": "Leverware",
+  "homepage": "https://leverware.org"
+}

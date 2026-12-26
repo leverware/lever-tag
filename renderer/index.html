@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; media-src file:; img-src 'self' data:; connect-src 'none'">
+  <title>LEVER_TAG</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nameline">
+    <h1>LEVER_TAG</h1>
+    <span class="quiet grow">Shows what is in a music folder, plays it at one loudness, finds duplicates and tags tracks.</span>
+    <a href="#" id="link-about">about</a>
+  </header>
+
+  <!-- The everyday screen: where the music comes from, then the music itself. -->
+  <div id="home">
+    <div id="home-main">
+      <section class="section" id="sec-folders">
+        <header><h2>FOLDERS</h2><span class="quiet">where your music is. They are only read, never changed.</span></header>
+        <div class="panel">
+          <div id="folder-list"></div>
+          <div class="row">
+            <button id="btn-add" class="main">Add a folder</button>
+            <button id="btn-rescan">Look again</button>
+            <span class="quiet" id="folders-note"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section grow" id="sec-tracks">
+        <header><h2>TRACKS</h2><span class="quiet">what was found. LUFS is how loud a track sounds overall. Press a name to see everything about it.</span></header>
+        <div class="panel grow col">
+          <div class="row">
+            <button id="btn-measure">Measure</button>
+            <button id="btn-tag">Describe with AI</button>
+            <button id="btn-dupes">Find duplicates</button>
+            <button id="btn-export">Save table</button>
+            <span class="grow"></span>
+            <span class="together"><label class="quiet" for="search">Show only</label>
+            <input id="search" type="search" placeholder="piano, hopeful, 8A" spellcheck="false"></span>
+          </div>
+          <div class="row tight quiet" id="tracks-note"></div>
+          <div class="row tight hidden" id="progress">
+            <span id="progress-text"></span>
+            <div class="bar grow"><span id="progress-fill"></span></div>
+            <button id="progress-stop">Stop</button>
+          </div>
+          <div id="thead" class="trow head"></div>
+          <div id="rows" class="grow"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="section hidden" id="sec-track">
+      <header><h2>TRACK</h2><span class="quiet">everything known about one track.</span></header>
+      <div class="panel grow scroll" id="track-panel"></div>
+    </section>
+  </div>
+
+  <!-- A second view (about, AI key, duplicates, tags) takes the place of the everyday screen. -->
+  <section class="section grow hidden" id="view">
+    <header><h2 id="view-name"></h2><span class="quiet" id="view-sentence"></span></header>
+    <div class="panel grow scroll" id="view-panel"></div>
+  </section>
+
+  <div id="message" class="quiet"></div>
+
+  <section class="section" id="sec-player">
+    <header><h2>NOW PLAYING</h2><span class="quiet">every track at the same loudness, so they can be compared fairly.</span></header>
+    <div class="panel">
+      <div class="row">
+        <button id="pl-toggle" title="Play or pause (space)">&gt;</button>
+        <span id="pl-title" class="quiet">Nothing is playing.</span>
+        <span id="pl-time" class="quiet">0:00</span>
+        <input id="pl-seek" class="grow" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the track">
+        <span id="pl-dur" class="quiet">0:00</span>
+        <button id="pl-level">Same loudness: on</button>
+        <span id="pl-gain" class="quiet" title="How much this track is turned up or down to match the others"></span>
+        <audio id="audio" preload="auto"></audio>
+      </div>
+    </div>
+  </section>
+
+  <footer class="quiet">Nothing leaves this computer unless you press "Describe with AI", which sends a small copy of the tracks you choose to Google. No account. No tracking.</footer>
+
+  <script src="../lib/dsp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

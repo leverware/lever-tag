@@ -1,0 +1,135 @@
+/* LEVER_TAG — the Leverware design language, version 2.
+   Two colours, a dark and a light, and mixes of the two. One typeface, one
+   size. The light at full strength is only ever on things that can be
+   pressed (always boxed or underlined), the one live thing, and errors. */
+@font-face {
+  font-family: "Fragment Mono";
+  src: url("fonts/FragmentMono-Regular.ttf") format("truetype");
+}
+:root {
+  color-scheme: dark;
+  /* The program's pair. These two lines are the only colours written by hand.
+     main.js uses the same dark for the window background. */
+  --dark: #1D2430; --light: #D3E6F8;
+  --ground: var(--dark);
+  --panel:  color-mix(in srgb, var(--dark), var(--light) 4.5%);
+  --chosen: color-mix(in srgb, var(--dark), var(--light) 11%);
+  --line:   color-mix(in srgb, var(--dark), var(--light) 19%);
+  --off:    color-mix(in srgb, var(--dark), var(--light) 50%);
+  --quiet:  color-mix(in srgb, var(--dark), var(--light) 60%);
+  --text:   color-mix(in srgb, var(--dark), var(--light) 83%);
+  --action: var(--light); --on-action: var(--dark);
+  --font: "Fragment Mono", ui-monospace, Menlo, Consolas, monospace;
+  --cols: 34px 44px minmax(170px, 2fr) 60px 88px 66px 84px 150px minmax(96px, 1fr) minmax(96px, 1.6fr);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--ground); color: var(--text); }
+body { font: 13px/1.6 var(--font); padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; overflow: hidden; user-select: none; }
+h1, h2 { margin: 0; font: inherit; }
+h1 { font-size: 15px; letter-spacing: 0.14em; }
+h2 { letter-spacing: 0.1em; }
+p { margin: 0; }
+.hidden { display: none !important; }
+.grow { flex: 1; min-width: 0; min-height: 0; }
+.col { display: flex; flex-direction: column; }
+.scroll { overflow-y: auto; }
+.quiet { color: var(--quiet); }
+.trouble, .live { color: var(--action); }
+.selectable { user-select: text; }
+
+/* ---------- structure ---------- */
+.nameline { display: flex; gap: 10px; align-items: baseline; }
+.section { display: flex; flex-direction: column; gap: 8px; }
+.section > header { display: flex; gap: 10px; align-items: baseline; }
+.section > header .quiet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; }
+.row.tight { padding-top: 0; }
+.row.tight:empty { display: none; }
+#home { flex: 1; min-height: 0; display: flex; gap: 18px; }
+#home-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+#sec-track { width: 360px; flex: none; }
+.together { display: inline-flex; gap: 10px; align-items: center; }
+#message { min-height: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- things you can press ---------- */
+button { font: inherit; padding: 5px 12px; border-radius: 3px; cursor: pointer; white-space: nowrap;
+  color: var(--action); background: none; border: 1px solid var(--action); }
+button.main, button.picked { color: var(--on-action); background: var(--action); }
+button:hover:not(:disabled), button:focus-visible { color: var(--on-action); background: var(--action); outline: none; }
+button.main:focus-visible, button.picked:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+button:disabled { color: var(--off); border: 1px dashed var(--line); cursor: default; }
+a, button.link { color: var(--action); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+button.link { border: 0; padding: 0; background: none; border-radius: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+button.link:hover:not(:disabled), button.link:focus-visible, a:focus-visible { color: var(--on-action); background: var(--action); outline: none; }
+input[type="text"], input[type="search"], input[type="password"], select, textarea { font: inherit; color: var(--text);
+  background: var(--ground); border: 1px solid var(--line); border-radius: 3px; padding: 4px 8px; outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--action); }
+::placeholder { color: var(--off); }
+textarea { resize: vertical; width: 100%; }
+input { font: inherit; color: inherit; }
+/* A tick box is drawn here so it uses only our colours: an action outline
+   because it can be pressed, and a filled middle when ticked. */
+input[type="checkbox"] { -webkit-appearance: none; appearance: none; margin: 0; width: 14px; height: 14px; padding: 2px; cursor: pointer;
+  border: 1px solid var(--action); border-radius: 3px; background: var(--ground); background-clip: content-box; }
+input[type="checkbox"]:checked { background-color: var(--action); }
+input[type="checkbox"]:disabled { border: 1px dashed var(--line); cursor: default; }
+input[type="checkbox"]:focus-visible { outline: 1px solid var(--action); outline-offset: 2px; }
+#search { width: 220px; }
+
+/* Seek bar: a 6 px track, the played part in the action colour. */
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 16px; background: none; margin: 0; cursor: pointer; }
+input[type="range"]:disabled { cursor: default; }
+input[type="range"]:disabled::-webkit-slider-thumb { background: var(--line); }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--action) 0 var(--fill, 0%), var(--line) var(--fill, 0%) 100%); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 14px; margin-top: -4px; border-radius: 3px; background: var(--action); }
+input[type="range"]:focus-visible { outline: 1px solid var(--action); outline-offset: 2px; }
+
+/* Progress the person cannot drag: text colour on line colour. */
+.bar { height: 6px; border-radius: 3px; background: var(--line); min-width: 80px; }
+.bar > span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--text); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+/* ---------- folders ---------- */
+.folder { display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.folder span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder button { padding: 0 8px; }
+
+/* ---------- the table ---------- */
+#rows { overflow-y: auto; }
+.trow { display: grid; grid-template-columns: var(--cols); align-items: center; border-bottom: 1px solid var(--line); min-height: 34px; }
+.trow.head { border-top: 1px solid var(--line); color: var(--quiet); letter-spacing: 0.06em; padding-right: 10px; }
+#rows .trow:hover, #rows .trow.chosen { background: var(--chosen); }
+.cell { padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell.c-pick { padding: 0 0 0 12px; display: flex; align-items: center; }
+.cell.c-play { padding: 0 4px; }
+.cell.c-play button { padding: 0 8px; min-width: 34px; }
+.cell button.link { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; vertical-align: bottom; }
+.head button.sort { border: 0; padding: 0; border-radius: 0; letter-spacing: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.empty { padding: 24px 12px; color: var(--quiet); white-space: normal; }
+
+/* ---------- track details and other views ---------- */
+.block { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; user-select: text; }
+.block:last-child { border-bottom: 0; }
+.pair { display: flex; gap: 10px; }
+.pair > .quiet { width: 104px; flex: none; }
+.pair > :last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > label { color: var(--quiet); }
+.field.inline { flex-direction: row; align-items: center; gap: 10px; }
+.field.inline > label { width: 104px; flex: none; }
+.field.inline > input, .field.inline > select { flex: 1; min-width: 0; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.picker { display: flex; flex-wrap: wrap; gap: 4px; max-height: 108px; overflow-y: auto; padding: 8px; background: var(--ground); border: 1px solid var(--line); border-radius: 3px; }
+.picker button { padding: 0 8px; }
+.filter { width: 220px; }
+.group { border: 1px solid var(--line); border-radius: 4px; background: var(--ground); }
+.group > div { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.group > div:last-child { border-bottom: 0; }
+.group .name { flex: 1; min-width: 0; }
+.group .name div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group button { padding: 0 8px; }
