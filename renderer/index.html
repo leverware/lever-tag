@@ -9,36 +9,26 @@
 <body>
   <header class="nameline">
     <h1>LEVER_TAG</h1>
-    <span class="quiet grow">Shows what is in a music folder, plays it at one loudness, finds duplicates and tags tracks.</span>
+    <span class="quiet grow">Tags your tracks for sync and library work, using Google's Gemini with your own key.</span>
     <a href="#" id="link-about">about</a>
   </header>
 
-  <!-- The everyday screen: where the music comes from, then the music itself. -->
+  <!-- The everyday screen: the tracks, and one track's tags beside them. -->
   <div id="home">
     <div id="home-main">
-      <section class="section" id="sec-folders">
-        <header><h2>FOLDERS</h2><span class="quiet">where your music is. They are only read, never changed.</span></header>
-        <div class="panel">
-          <div id="folder-list"></div>
-          <div class="row">
-            <button id="btn-add" class="main">Add a folder</button>
-            <button id="btn-rescan">Look again</button>
-            <span class="quiet" id="folders-note"></span>
-          </div>
-        </div>
-      </section>
-
       <section class="section grow" id="sec-tracks">
-        <header><h2>TRACKS</h2><span class="quiet">what was found. LUFS is how loud a track sounds overall. Press a name to see everything about it.</span></header>
+        <header><h2>TRACKS</h2><span class="quiet">the tracks to tag. Add them, or drop files or a folder on this window. Press a name to see and change its tags.</span></header>
         <div class="panel grow col">
           <div class="row">
-            <button id="btn-measure">Measure</button>
-            <button id="btn-tag">Describe with AI</button>
-            <button id="btn-dupes">Find duplicates</button>
-            <button id="btn-export">Save table</button>
+            <button id="btn-add">Add tracks</button>
+            <button id="btn-add-folder">Add a folder</button>
+            <button id="btn-tag">Tag with AI</button>
+            <button id="btn-save">Save tags</button>
+            <button id="btn-remove">Take off the list</button>
+            <button id="btn-key">AI key</button>
             <span class="grow"></span>
             <span class="together"><label class="quiet" for="search">Show only</label>
-            <input id="search" type="search" placeholder="piano, hopeful, 8A" spellcheck="false"></span>
+            <input id="search" type="search" placeholder="piano, hopeful, trailer" spellcheck="false"></span>
           </div>
           <div class="row tight quiet" id="tracks-note"></div>
           <div class="row tight hidden" id="progress">
@@ -53,12 +43,12 @@
     </div>
 
     <section class="section hidden" id="sec-track">
-      <header><h2>TRACK</h2><span class="quiet">everything known about one track.</span></header>
+      <header><h2>TRACK</h2><span class="quiet">what one track was tagged with.</span></header>
       <div class="panel grow scroll" id="track-panel"></div>
     </section>
   </div>
 
-  <!-- A second view (about, AI key, duplicates, tags) takes the place of the everyday screen. -->
+  <!-- A second view (about, AI key, tags, save) takes the place of the everyday screen. -->
   <section class="section grow hidden" id="view">
     <header><h2 id="view-name"></h2><span class="quiet" id="view-sentence"></span></header>
     <div class="panel grow scroll" id="view-panel"></div>
@@ -67,7 +57,7 @@
   <div id="message" class="quiet"></div>
 
   <section class="section" id="sec-player">
-    <header><h2>NOW PLAYING</h2><span class="quiet">every track at the same loudness, so they can be compared fairly.</span></header>
+    <header><h2>LISTEN</h2><span class="quiet">play a track while you check its tags.</span></header>
     <div class="panel">
       <div class="row">
         <button id="pl-toggle" title="Play or pause (space)">&gt;</button>
@@ -75,14 +65,12 @@
         <span id="pl-time" class="quiet">0:00</span>
         <input id="pl-seek" class="grow" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the track">
         <span id="pl-dur" class="quiet">0:00</span>
-        <button id="pl-level">Same loudness: on</button>
-        <span id="pl-gain" class="quiet" title="How much this track is turned up or down to match the others"></span>
         <audio id="audio" preload="auto"></audio>
       </div>
     </div>
   </section>
 
-  <footer class="quiet">Nothing leaves this computer unless you press "Describe with AI", which sends a small copy of the tracks you choose to Google. No account. No tracking.</footer>
+  <footer class="quiet">Nothing leaves this computer unless you press "Tag with AI", which sends a small copy of the tracks you choose to Google. Your files are changed only if you press "Write tags into your files". No account. No tracking.</footer>
 
   <script src="../lib/dsp.js"></script>
   <script src="app.js"></script>

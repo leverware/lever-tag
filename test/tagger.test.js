@@ -12,7 +12,7 @@ const RAW = {
   scene_keywords: ['Night Drive', 'night-drive', 'slow motion'], description: ' A quiet piano piece. ',
   bpm_estimate: 60, key_estimate: 'A minor'
 };
-const DSP = { duration: 120, bpm: 120, bpmAlt: 60, bpmConfidence: 0.6, keyRoot: 'C', keyMode: 'major', keyConfidence: 0.9, lufs: -14, truePeak: -1, energyProxy: 0.2 };
+const DSP = { duration: 120, bpm: 120, bpmAlt: 60, bpmConfidence: 0.6, keyRoot: 'C', keyMode: 'major', keyConfidence: 0.9, energyProxy: 0.2 };
 
 test('vocabulary: aliases and names map to canonical ids; unknowns are refused', () => {
   assert.strictEqual(vocab.genres.coerce('neoclassical'), 'neo-classical');
@@ -133,7 +133,7 @@ test('hand tags replace the AI part of a record and leave the measurements alone
   const ai = tagger.merge({ dsp: Object.assign({}, DSP, { keyConfidence: 0.3 }), llm: tagger.validate(RAW, vocab, 'm').result, llmFlags: ['vocab_rejection'] });
   const mine = tagger.validateManual({ genre: 'pop', moods: ['fun'], energyLevel: 'very-high' }, vocab);
   const a = tagger.applyManualTags(ai, mine);
-  assert.deepStrictEqual([a.bpm, a.key, a.lufs], [ai.bpm, ai.key, ai.lufs]);
+  assert.deepStrictEqual([a.bpm, a.key, a.duration], [ai.bpm, ai.key, ai.duration]);
   assert.deepStrictEqual(a.tags, ['pop', 'fun', '120bpm', 'a-minor']);
   assert.deepStrictEqual(a.flags, ['low_confidence_key']);
   const cleared = tagger.applyManualTags(a, null);

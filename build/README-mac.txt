@@ -1,7 +1,7 @@
 LEVER_TAG for macOS
 
-Shows what is in a music folder, plays it at one loudness, finds
-duplicates and tags tracks. Free and open source. Made with AI.
+Tags your tracks for sync and library work, using Google's Gemini
+with your own key. Free and open source. Made with AI.
 
 Needs macOS 13 or later. Works on Apple-silicon and Intel Macs.
 
@@ -24,7 +24,7 @@ To open it anyway:
 Remove
 Put LEVER_TAG in the Trash. To remove what it remembers as well, delete
 the folder  Library/Application Support/Leverware/lever-tag  inside your
-home folder. Your music is never touched.
+home folder. Your music is not touched by removing it.
 
 Source, instructions and bug reports:
 https://github.com/leverware/lever-tag

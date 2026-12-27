@@ -1,9 +1,9 @@
 {
   "name": "lever-tag",
   "productName": "LEVER_TAG",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "electronVersion": "45.8.2",
-  "description": "Shows what is in a music folder, plays it at one loudness, finds duplicates and tags tracks.",
+  "description": "Tags your tracks for sync and library work, using Google's Gemini with your own key.",
   "main": "main.js",
   "license": "Apache-2.0",
   "private": true,
@@ -48,11 +48,11 @@
       "minimumSystemVersion": "13.0",
       "icon": "build/icon.png",
       "extendInfo": {
-        "NSDesktopFolderUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
-        "NSDocumentsFolderUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
-        "NSDownloadsFolderUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
-        "NSRemovableVolumesUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files.",
-        "NSNetworkVolumesUsageDescription": "LEVER_TAG reads the music in the folders you add. It never changes your files."
+        "NSDesktopFolderUsageDescription": "LEVER_TAG reads the tracks you add. It writes tags into them only when you ask it to.",
+        "NSDocumentsFolderUsageDescription": "LEVER_TAG reads the tracks you add. It writes tags into them only when you ask it to.",
+        "NSDownloadsFolderUsageDescription": "LEVER_TAG reads the tracks you add. It writes tags into them only when you ask it to.",
+        "NSRemovableVolumesUsageDescription": "LEVER_TAG reads the tracks you add. It writes tags into them only when you ask it to.",
+        "NSNetworkVolumesUsageDescription": "LEVER_TAG reads the tracks you add. It writes tags into them only when you ask it to."
       }
     },
     "win": {

@@ -1,7 +1,7 @@
 LEVER_TAG for Windows
 
-Shows what is in a music folder, plays it at one loudness, finds
-duplicates and tags tracks. Free and open source. Made with AI.
+Tags your tracks for sync and library work, using Google's Gemini
+with your own key. Free and open source. Made with AI.
 
 Needs Windows 10 or 11, 64-bit.
 This Windows version was built and start-tested automatically. It has
@@ -24,7 +24,7 @@ To open it anyway: choose "More info", then "Run anyway".
 Remove
 Delete the "lever-tag" folder. To remove what it remembers as well,
 press Windows+R, type  %APPDATA%\Leverware  and delete the folder
-"lever-tag" there. Your music is never touched.
+"lever-tag" there. Your music is not touched by removing it.
 
 Source, instructions and bug reports:
 https://github.com/leverware/lever-tag

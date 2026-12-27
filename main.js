@@ -6,24 +6,27 @@
  * audio. Handlers return { ok: true, ... } or { ok: false, error } and
  * never throw across the bridge.
  *
- * Audio folders are READ-ONLY to this app. The only files it writes are its
- * own library and settings (in the app's data folder), short-lived WAV
- * copies of AIFFs for playback (in the system temp folder), and the exports
- * the user saves through a save dialog.
+ * What this app writes:
+ *   - its own list, tags and settings, in the app's data folder;
+ *   - short-lived WAV copies of AIFFs for playback, in the system temp folder;
+ *   - the table the user saves through a save dialog;
+ *   - tagged COPIES of tracks, into a folder the user picks;
+ *   - the user's own audio files, ONLY through "tags:write" with
+ *     where: "originals", which the window reaches through a button named
+ *     for it and a second view that says what will change (see lib/tagwrite.js).
  */
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Menu } = require('electron');
-const { fork } = require('child_process');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Menu, session } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-const scan = require('./lib/scan');
+const files = require('./lib/files');
 const tagger = require('./lib/tagger');
+const tagwrite = require('./lib/tagwrite');
 const { aiffToWav } = require('./lib/audioconv');
 const { createKeystore } = require('./lib/keystore');
 const { createLibrary } = require('./lib/library');
-const { findDuplicateGroups } = require('./lib/duplicates');
 const exporter = require('./lib/export');
 
 // "--self-test": start fully, load the window, ask nothing, and quit with
@@ -33,7 +36,7 @@ const SELF_TEST = process.argv.includes('--self-test');
 
 // Everything the program keeps goes into one folder, Leverware/lever-tag,
 // in the standard per-user place of the system. A self-test uses a
-// throwaway folder so it never touches a real library. Tests can point
+// throwaway folder so it never touches a real list. Tests can point
 // LEVER_TAG_DATA_DIR somewhere else.
 if (SELF_TEST) app.setPath('userData', fs.mkdtempSync(path.join(app.getPath('temp'), 'lever-tag-self-test-')));
 else if (process.env.LEVER_TAG_DATA_DIR) app.setPath('userData', process.env.LEVER_TAG_DATA_DIR);
@@ -43,16 +46,17 @@ let win = null;
 let library = null;
 let keystore = null;
 let vocab = null;
-let lastScan = { tracks: [], files: new Map() }; // files: path -> { size, mtimeMs, key }
+let names = null; // the word lists' display names, for tables and files
+const known = new Map(); // path -> { size, mtimeMs, key } for every track in the list that is on disk
 const tempDir = path.join(app.getPath('temp'), 'lever-tag-' + process.pid);
 
 const MAX_DECODE_BYTES = 600 * 1024 * 1024;
 const isAiff = (p) => /\.aiff?$/i.test(p);
 const fail = (e) => ({ ok: false, error: String((e && e.message) || e) });
 
-/* Only files found by a scan can be read, played or revealed. */
+/* Only tracks in the list can be read, played, revealed or written. */
 function knownFile(p) {
-  if (typeof p !== 'string' || !lastScan.files.has(p)) throw new Error('That file is not in a scanned folder.');
+  if (typeof p !== 'string' || !known.has(p)) throw new Error('That file is not in the list.');
   return p;
 }
 
@@ -61,10 +65,23 @@ function statKey(p) {
   return { size: st.size, mtimeMs: st.mtimeMs, key: st.size + ':' + Math.round(st.mtimeMs) };
 }
 
+/* Look at every listed track again: which are still there, and whether
+   they changed on disk. Returns what the window draws. */
+function refreshList() {
+  known.clear();
+  const tracks = [];
+  for (const p of library.data.list) {
+    let st = null;
+    try { st = statKey(p); known.set(p, st); } catch (e) { /* moved, renamed, or its drive is unplugged */ }
+    tracks.push({ id: p, path: p, title: files.titleOf(p), key: st ? st.key : '', missing: !st, writable: !!tagwrite.kindOf(p) });
+  }
+  return tracks;
+}
+
 function publicState() {
   const d = library.data;
   return {
-    folders: d.folders, files: d.files, settings: d.settings,
+    tracks: refreshList(), files: d.files, settings: d.settings,
     ai: { hasKey: keystore.has(), model: d.settings.aiModel || tagger.DEFAULT_MODEL },
     version: app.getVersion()
   };
@@ -83,13 +100,16 @@ function createWindow() {
   const saved = library.data.settings.window || {};
   const size = (v, min, fallback) => (Number.isFinite(v) && v >= min && v <= 10000 ? Math.round(v) : fallback);
   win = new BrowserWindow({
-    width: size(saved.width, 900, 1320), height: size(saved.height, 560, 860), minWidth: 900, minHeight: 560,
+    width: size(saved.width, 860, 1240), height: size(saved.height, 560, 820), minWidth: 860, minHeight: 560,
     backgroundColor: '#1D2430', // the dark of the program's pair (see renderer/style.css), so the window never flashes white
     title: 'LEVER_TAG',
     icon: path.join(__dirname, 'renderer', 'icon.png'), // used on Windows and Linux; a built Mac app takes build/icon.png
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true, nodeIntegration: false, sandbox: true
+      contextIsolation: true, nodeIntegration: false, sandbox: true,
+      // The spell checker would fetch its word lists from Google in the background.
+      // Nothing is sent that the person did not ask for, so it is off.
+      spellcheck: false
     }
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -104,6 +124,20 @@ function createWindow() {
     library.save();
   });
   win.on('closed', () => { win = null; });
+}
+
+/*
+ * The frame this program runs in (Chromium) has habits of its own: it would
+ * fetch spelling word lists from Google in the background. The window never
+ * needs the internet, so every web request it or the frame tries to make is
+ * refused. The one thing this program sends, a track to Gemini when asked,
+ * is sent by the main process (lib/tagger.js) and does not pass through here.
+ */
+function quietNetwork() {
+  const ses = session.defaultSession;
+  ses.setSpellCheckerEnabled(false);
+  if (process.platform !== 'darwin') ses.setSpellCheckerLanguages([]);
+  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (details, done) => done({ cancel: true }));
 }
 
 function buildMenu() {
@@ -154,8 +188,11 @@ if (!SELF_TEST && !app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     library = createLibrary(path.join(app.getPath('userData'), 'library.json'));
     library.load();
+    if (!Array.isArray(library.data.list)) library.data.list = [];
     keystore = createKeystore({ dir: app.getPath('userData'), safeStorage, platform: process.platform });
     vocab = tagger.loadVocab(path.join(__dirname, 'vocab'));
+    names = tagger.displayNames(vocab);
+    quietNetwork();
     buildMenu();
     createWindow();
     if (SELF_TEST) runSelfTest();
@@ -168,95 +205,94 @@ if (!SELF_TEST && !app.requestSingleInstanceLock()) {
   });
 }
 
-/* ---------- helper processes ---------- */
-
-/* Long work (fingerprinting) runs in a separate process so the app stays
-   responsive however large the folder is. */
-function runHelper(script, payload, { timeoutMs, onProgress }) {
-  return new Promise((resolve) => {
-    let settled = false, child = null, timer = null;
-    const finish = (v) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      try { if (child) child.kill(); } catch (e) { /* already gone */ }
-      resolve(v);
-    };
-    try {
-      child = fork(path.join(__dirname, 'lib', script), [],
-        { env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }), stdio: 'ignore' });
-    } catch (e) { return finish(fail(e)); }
-    timer = setTimeout(() => finish({ ok: false, error: 'timed out' }), timeoutMs);
-    child.on('message', (msg) => {
-      if (!msg) return;
-      if (msg.progress !== undefined && onProgress) onProgress(msg.progress);
-      if (msg.done) finish({ ok: true, results: msg.results });
-    });
-    child.on('error', (e) => finish(fail(e)));
-    child.on('exit', (code) => finish({ ok: false, error: 'helper stopped unexpectedly (code ' + code + ')' }));
-    try { child.send(payload); } catch (e) { finish(fail(e)); }
-  });
-}
-
-/* ---------- IPC: state, folders, scanning ---------- */
+/* ---------- IPC: state and the list ---------- */
 
 ipcMain.handle('app:state', () => ({ ok: true, state: publicState() }));
 
-/* The window's own switches, remembered between runs. Only known names
-   with the right kind of value are kept. */
-ipcMain.handle('settings:set', (ev, { name, value }) => {
-  if (name !== 'sameLoudness' || typeof value !== 'boolean') return { ok: false, error: 'unknown setting' };
-  library.data.settings[name] = value;
-  library.save();
-  return { ok: true };
-});
+/*
+ * Adding is two steps when a folder is involved. First the folder is
+ * looked through and the window shows what was found, so the person can
+ * leave out stems, premasters or anything else by their own words. Then
+ * the chosen files go on the list. Files picked one by one go straight on.
+ */
+let found = null; // what the last look found: { files: [{ path, rel }], other }
 
-ipcMain.handle('folder:add', async () => {
+function addFiles(list, extra) {
+  const have = new Set(library.data.list);
+  let added = 0;
+  for (const f of list) if (!have.has(f)) { library.data.list.push(f); have.add(f); added++; }
+  if (added) library.save();
+  return Object.assign({ ok: true, added, already: list.length - added, tracks: refreshList() }, extra);
+}
+
+function look(paths) {
+  const res = files.collectAudio(paths.filter(p => typeof p === 'string' && path.isAbsolute(p)));
+  if (!res.folders) return addFiles(res.files.map(f => f.path), { other: res.other, leftOut: 0 });
+  found = res;
+  return { ok: true, ask: true, count: res.files.length, other: res.other, words: library.data.settings.leaveOut || '' };
+}
+
+/* How many of the found files the given words would leave out, with a few names. */
+function sift(text) {
+  const words = files.parseWords(text);
+  const keep = [], out = [];
+  for (const f of found.files) (files.leftOutBy(f.rel, words) ? out : keep).push(f);
+  return { keep, out };
+}
+
+ipcMain.handle('list:pick', async (ev, what) => {
   try {
-    const res = await dialog.showOpenDialog(win, { title: 'Add a music folder', properties: ['openDirectory'] });
+    const folder = what === 'folder';
+    const res = await dialog.showOpenDialog(win, folder
+      ? { title: 'Add a folder of tracks', properties: ['openDirectory', 'multiSelections'] }
+      : { title: 'Add tracks', properties: ['openFile', 'multiSelections'],
+          filters: [{ name: 'Audio', extensions: [...files.AUDIO_EXTS].map(e => e.slice(1)) }] });
     if (res.canceled || !res.filePaths.length) return { ok: true, added: null };
-    const dir = res.filePaths[0];
-    if (!library.data.folders.includes(dir)) { library.data.folders.push(dir); library.save(); }
-    return { ok: true, added: dir, folders: library.data.folders };
+    return look(res.filePaths);
   } catch (e) { return fail(e); }
 });
 
-ipcMain.handle('folder:remove', (ev, dir) => {
-  library.data.folders = library.data.folders.filter(f => f !== dir);
-  library.save();
-  return { ok: true, folders: library.data.folders };
+/* Files and folders dropped on the window. */
+ipcMain.handle('list:drop', (ev, paths) => {
+  try { return look(Array.isArray(paths) ? paths : []); } catch (e) { return fail(e); }
 });
 
-ipcMain.handle('scan:run', () => {
+ipcMain.handle('list:sift', (ev, text) => {
   try {
-    const tracks = [];
-    const files = new Map();
-    const missing = [];
-    for (const root of library.data.folders) {
-      if (!fs.existsSync(root)) { missing.push(root); continue; }
-      for (const t of scan.scanFolder(root).tracks) {
-        const audioPath = t.masterPath || t.premasterPath || '';
-        for (const f of t.files) {
-          try { files.set(f, statKey(f)); } catch (e) { /* vanished between listing and stat */ }
-        }
-        tracks.push(Object.assign(t, {
-          id: audioPath || t.stemsPath, root, audioPath,
-          audioKey: audioPath && files.has(audioPath) ? files.get(audioPath).key : ''
-        }));
-      }
-    }
-    lastScan = { tracks, files };
-    const fileKeys = {};
-    files.forEach((st, p) => { fileKeys[p] = st.key; });
-    return { ok: true, tracks, missing, fileKeys };
+    if (!found) throw new Error('Nothing is waiting to be added.');
+    const { keep, out } = sift(text);
+    return { ok: true, keep: keep.length, out: out.length, examples: out.slice(0, 6).map(f => f.rel) };
   } catch (e) { return fail(e); }
 });
+
+/* Put what was found on the list, without what the words leave out.
+   The words are remembered for next time. */
+ipcMain.handle('list:addFound', (ev, text) => {
+  try {
+    if (!found) throw new Error('Nothing is waiting to be added.');
+    const { keep, out } = sift(text);
+    library.data.settings.leaveOut = String(text || '').trim().slice(0, 300);
+    library.save();
+    const other = found.other;
+    found = null;
+    return addFiles(keep.map(f => f.path), { other, leftOut: out.length });
+  } catch (e) { return fail(e); }
+});
+
+/* Take tracks off the list. Their files are not touched. Tags already made
+   are kept, so adding a track again brings them back. */
+ipcMain.handle('list:remove', (ev, paths) => {
+  const gone = new Set(Array.isArray(paths) ? paths : []);
+  library.data.list = library.data.list.filter(p => !gone.has(p));
+  library.save();
+  return { ok: true, tracks: refreshList() };
+});
+
+ipcMain.handle('list:refresh', () => ({ ok: true, tracks: refreshList() }));
 
 ipcMain.handle('shell:show', (ev, p) => {
   try {
-    // A track's stems folder may be revealed too.
-    if (!lastScan.files.has(p) && !lastScan.tracks.some(t => t.stemsPath === p)) throw new Error('That path is not in a scanned folder.');
-    shell.showItemInFolder(p);
+    shell.showItemInFolder(knownFile(p));
     return { ok: true };
   } catch (e) { return fail(e); }
 });
@@ -267,7 +303,7 @@ ipcMain.handle('shell:show', (ev, p) => {
 ipcMain.handle('audio:read', async (ev, p) => {
   try {
     // Decoding holds the whole file in memory several times over.
-    if (lastScan.files.get(knownFile(p)).size > MAX_DECODE_BYTES) throw new Error('This file is too large to measure (over 600 MB).');
+    if (known.get(knownFile(p)).size > MAX_DECODE_BYTES) throw new Error('This file is too large to tag (over 600 MB).');
     const buf = await fs.promises.readFile(p);
     const out = isAiff(p) ? aiffToWav(buf) : buf;
     return { ok: true, data: new Uint8Array(out.buffer, out.byteOffset, out.length) };
@@ -279,7 +315,7 @@ ipcMain.handle('audio:url', async (ev, p) => {
   try {
     knownFile(p);
     if (!isAiff(p)) return { ok: true, url: pathToFileURL(p).href };
-    const st = lastScan.files.get(p);
+    const st = known.get(p);
     const name = crypto.createHash('sha1').update(p + '|' + st.key).digest('hex') + '.wav';
     const dest = path.join(tempDir, name);
     if (!fs.existsSync(dest)) {
@@ -290,16 +326,16 @@ ipcMain.handle('audio:url', async (ev, p) => {
   } catch (e) { return fail(e); }
 });
 
-/* ---------- IPC: analysis and tagging ---------- */
+/* ---------- IPC: tagging ---------- */
 
 /*
- * Store the measurements for one file and, when a prepared upload is
- * included, ask the AI to describe it. A failed AI call still keeps the
- * measurements; the reason is returned and stored with the record.
+ * Store the measurements for one file (tempo, key, length) and, when a
+ * prepared upload is included, ask the AI to describe it. A failed AI
+ * call still keeps the measurements; the reason is returned and stored.
  */
 ipcMain.handle('analysis:save', async (ev, { path: p, dsp, upload }) => {
   try {
-    const st = lastScan.files.get(knownFile(p));
+    const st = known.get(knownFile(p));
     const rec = recordFor(p, st.key);
     let llm = rec.analysis ? rec.analysis.descriptive : null; // measuring again keeps existing tags
     let llmFlags = llm && rec.analysis ? rec.analysis.flags.filter(f => f === 'vocab_rejection') : [];
@@ -323,8 +359,9 @@ ipcMain.handle('analysis:save', async (ev, { path: p, dsp, upload }) => {
     }
 
     // A tempo written in the file name or its folder is the composer's word.
-    const filenameBpm = scan.extractBpm(path.basename(p)) || scan.extractBpm(path.basename(path.dirname(p)));
+    const filenameBpm = files.extractBpm(path.basename(p)) || files.extractBpm(path.basename(path.dirname(p)));
     rec.analysis = tagger.merge({ dsp, llm, llmFlags, llmError: aiError, filenameBpm });
+    delete rec.written; // the tags changed, so what is inside the file is no longer the latest
     library.data.files[p] = rec;
     library.save();
     return { ok: true, record: rec, aiError };
@@ -333,13 +370,14 @@ ipcMain.handle('analysis:save', async (ev, { path: p, dsp, upload }) => {
 
 ipcMain.handle('vocab:get', () => ({ ok: true, vocab: tagger.vocabForEditor(vocab) }));
 
-/* Tags entered by hand. The file must have been measured first. */
+/* Tags corrected or entered by hand. The file must have been measured first. */
 ipcMain.handle('tags:save', (ev, { path: p, tags }) => {
   try {
-    const st = lastScan.files.get(knownFile(p));
+    const st = known.get(knownFile(p));
     const rec = recordFor(p, st.key);
-    if (!rec.analysis) throw new Error('Measure this track first.');
+    if (!rec.analysis) throw new Error('This track has not been measured yet.');
     rec.analysis = tagger.applyManualTags(rec.analysis, tagger.validateManual(tags, vocab));
+    delete rec.written;
     library.data.files[p] = rec;
     library.save();
     return { ok: true, record: rec };
@@ -367,77 +405,110 @@ ipcMain.handle('ai:listModels', async (ev, typedKey) => {
   } catch (e) { return fail(e); }
 });
 
-/* ---------- IPC: duplicates ---------- */
+/* ---------- IPC: saving the tags ---------- */
 
-let dupStop = false;
-ipcMain.handle('dup:stop', () => { dupStop = true; return { ok: true }; });
+/* The current tags of a listed track, if its file has not changed since. */
+function currentAnalysis(p) {
+  const st = known.get(p);
+  const rec = st && library.data.files[p];
+  return rec && rec.key === st.key ? rec.analysis : undefined;
+}
 
-ipcMain.handle('dup:find', async () => {
+ipcMain.handle('export:save', async (ev, { format, paths }) => {
   try {
-    dupStop = false;
-    const need = [];
-    for (const [p, st] of lastScan.files) {
-      const rec = library.data.files[p];
-      if (!(rec && rec.key === st.key && rec.hash)) need.push({ path: p, key: st.key });
-    }
-    const errors = [];
-    const report = (done) => { if (win && !win.isDestroyed()) win.webContents.send('dup:progress', { done, total: need.length }); };
-    // Batches of 40: results are saved as each batch lands, so an
-    // interruption costs at most one batch, never the whole run.
-    for (let start = 0; start < need.length && !dupStop; start += 40) {
-      const chunk = need.slice(start, start + 40);
-      const res = await runHelper('fingerprint-worker.js', { items: chunk },
-        { timeoutMs: 30000 * chunk.length + 30000, onProgress: (n) => report(start + n) });
-      if (!res.ok) throw new Error(res.error);
-      for (const r of res.results) {
-        if (!r.ok) { errors.push(path.basename(r.path) + ': ' + r.error); continue; }
-        const rec = recordFor(r.path, r.key);
-        rec.hash = r.hash;
-        if (r.seconds) rec.seconds = Math.round(r.seconds * 10) / 10;
-        library.data.files[r.path] = rec;
-      }
-      library.save();
-    }
-    const trackOf = new Map();
-    lastScan.tracks.forEach(t => (t.files || []).forEach(f => trackOf.set(f, t.id)));
-    const items = [];
-    for (const [p, st] of lastScan.files) {
-      const rec = library.data.files[p];
-      if (!rec || rec.key !== st.key || !rec.hash) continue;
-      const a = rec.analysis || {};
-      items.push({
-        path: p, name: path.basename(p), hash: rec.hash, size: st.size, track: trackOf.get(p) || '',
-        duration: a.duration || rec.seconds || 0,
-        bpm: a.bpm || scan.extractBpm(path.basename(p)) || 0
-      });
-    }
-    return { ok: true, groups: findDuplicateGroups(items, library.data.notDuplicates), checked: items.length, errors, stopped: dupStop };
-  } catch (e) { return fail(e); }
-});
-
-ipcMain.handle('dup:dismiss', (ev, paths) => {
-  for (let i = 0; i < paths.length; i++) for (let j = i + 1; j < paths.length; j++) library.data.notDuplicates.push([paths[i], paths[j]]);
-  library.save();
-  return { ok: true };
-});
-
-/* ---------- IPC: export ---------- */
-
-ipcMain.handle('export:save', async (ev, format) => {
-  try {
-    const rows = lastScan.tracks.filter(t => t.audioPath).map(t => {
-      const rec = library.data.files[t.audioPath];
-      return { title: t.title, path: t.audioPath, analysis: rec && rec.key === t.audioKey ? rec.analysis : undefined };
-    });
+    refreshList();
+    const rows = paths.filter(p => known.has(p)).map(p => ({ title: files.titleOf(p), path: p, analysis: currentAnalysis(p) }));
     const isJson = format === 'json';
     const res = await dialog.showSaveDialog(win, {
-      title: 'Export tags',
-      defaultPath: 'lever-tag-export.' + (isJson ? 'json' : 'csv'),
+      title: 'Save the table',
+      defaultPath: 'lever-tag-tags.' + (isJson ? 'json' : 'csv'),
       filters: [isJson ? { name: 'JSON', extensions: ['json'] } : { name: 'CSV', extensions: ['csv'] }]
     });
     if (res.canceled || !res.filePath) return { ok: true, saved: null };
     // The byte-order mark makes Excel read accented names correctly.
-    await fs.promises.writeFile(res.filePath, isJson ? exporter.toJson(rows) : '\ufeff' + exporter.toCsv(rows));
+    await fs.promises.writeFile(res.filePath, isJson ? exporter.toJson(rows, names) : '\ufeff' + exporter.toCsv(rows, names));
     return { ok: true, saved: res.filePath, count: rows.length };
+  } catch (e) { return fail(e); }
+});
+
+ipcMain.handle('tags:pickFolder', async () => {
+  try {
+    const res = await dialog.showOpenDialog(win, { title: 'Where the tagged copies go', properties: ['openDirectory', 'createDirectory'] });
+    return { ok: true, folder: res.canceled || !res.filePaths.length ? null : res.filePaths[0] };
+  } catch (e) { return fail(e); }
+});
+
+let writeStop = false;
+ipcMain.handle('tags:stopWriting', () => { writeStop = true; return { ok: true }; });
+
+/* Why a write did not happen, in plain words. */
+function writeReason(e) {
+  if (e instanceof tagwrite.Refused) return e.message;
+  const code = e && e.code;
+  if (code === 'ENOSPC') return 'the disk is full';
+  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') return 'this computer did not allow writing there';
+  if (code === 'ENOENT') return 'the file is no longer where it was';
+  if (code === 'EEXIST') return 'a file with that name is already there';
+  return String((e && e.message) || e);
+}
+
+/*
+ * Put the tags inside audio files.
+ *   where: "copies"    -> a tagged copy of each track goes into `folder`.
+ *                         The originals are only read. A name already in
+ *                         that folder is never overwritten.
+ *   where: "originals" -> each file is replaced by a tagged version of
+ *                         itself. The new version is written beside it
+ *                         first and checked (same sound, byte for byte);
+ *                         only then does it take the original's place.
+ * Returns one result per track: { path, ok, dest? , error? }.
+ */
+ipcMain.handle('tags:write', async (ev, { where, paths, folder }) => {
+  try {
+    if (where !== 'copies' && where !== 'originals') throw new Error('unknown destination');
+    if (where === 'copies' && (typeof folder !== 'string' || !fs.statSync(folder).isDirectory())) throw new Error('That folder could not be found.');
+    refreshList();
+    writeStop = false;
+    const results = [];
+    const report = () => { if (win && !win.isDestroyed()) win.webContents.send('tags:progress', { done: results.length, total: paths.length }); };
+    for (const p of paths) {
+      if (writeStop) break;
+      const name = path.basename(p);
+      let temp = null;
+      try {
+        const st = known.get(knownFile(p));
+        const fields = exporter.fileFields(currentAnalysis(p), names);
+        if (!fields) throw new tagwrite.Refused('it has no tags yet');
+        if (where === 'copies') {
+          const dest = path.join(folder, name);
+          if (path.resolve(dest) === path.resolve(p)) throw new tagwrite.Refused('that folder is where the original is. Pick another folder, or write into the originals instead');
+          if (fs.existsSync(dest)) throw new tagwrite.Refused('a file with that name is already in that folder, and it was left as it is');
+          tagwrite.write(p, dest, fields);
+          results.push({ path: p, ok: true, dest });
+        } else {
+          temp = path.join(path.dirname(p), '.' + name + '.lever-tag-' + process.pid + '.tmp');
+          try { fs.unlinkSync(temp); } catch (e) { /* no leftover from an earlier run */ }
+          tagwrite.write(p, temp, fields);
+          // The original must be exactly as it was when the new version was made.
+          if (statKey(p).key !== st.key) throw new tagwrite.Refused('it changed on disk while being written, so it was left as it is');
+          try { fs.chmodSync(temp, fs.statSync(p).mode); } catch (e) { /* permissions stay at the default */ }
+          fs.renameSync(temp, p);
+          temp = null;
+          // The file is new on disk; what is known about it moves with it.
+          const now = statKey(p);
+          known.set(p, now);
+          const rec = library.data.files[p];
+          if (rec) { rec.key = now.key; rec.written = true; }
+          results.push({ path: p, ok: true, key: now.key });
+        }
+      } catch (e) {
+        if (temp) { try { fs.unlinkSync(temp); } catch (e2) { /* nothing was left behind */ } }
+        results.push({ path: p, ok: false, error: writeReason(e) });
+      }
+      report();
+      await new Promise(r => setImmediate(r)); // let the window draw and a Stop arrive
+    }
+    library.save();
+    return { ok: true, results, stopped: writeStop && results.length < paths.length, tracks: refreshList(), files: library.data.files };
   } catch (e) { return fail(e); }
 });

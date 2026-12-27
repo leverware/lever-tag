@@ -1,11 +1,15 @@
 /* The only bridge between the window and the main process: one line per action. */
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   state: () => ipcRenderer.invoke('app:state'),
-  addFolder: () => ipcRenderer.invoke('folder:add'),
-  removeFolder: (dir) => ipcRenderer.invoke('folder:remove', dir),
-  scan: () => ipcRenderer.invoke('scan:run'),
+  pick: (what) => ipcRenderer.invoke('list:pick', what),
+  // Dropped files arrive as File objects; only their paths go across.
+  addDropped: (fileList) => ipcRenderer.invoke('list:drop', Array.from(fileList).map(f => webUtils.getPathForFile(f)).filter(Boolean)),
+  sift: (words) => ipcRenderer.invoke('list:sift', words),
+  addFound: (words) => ipcRenderer.invoke('list:addFound', words),
+  removeTracks: (paths) => ipcRenderer.invoke('list:remove', paths),
+  refresh: () => ipcRenderer.invoke('list:refresh'),
   show: (p) => ipcRenderer.invoke('shell:show', p),
   readAudio: (p) => ipcRenderer.invoke('audio:read', p),
   audioUrl: (p) => ipcRenderer.invoke('audio:url', p),
@@ -15,10 +19,9 @@ contextBridge.exposeInMainWorld('api', {
   aiGetConfig: () => ipcRenderer.invoke('ai:getConfig'),
   aiSetConfig: (cfg) => ipcRenderer.invoke('ai:setConfig', cfg),
   aiListModels: (key) => ipcRenderer.invoke('ai:listModels', key),
-  setSetting: (name, value) => ipcRenderer.invoke('settings:set', { name, value }),
-  stopDuplicates: () => ipcRenderer.invoke('dup:stop'),
-  findDuplicates: () => ipcRenderer.invoke('dup:find'),
-  dismissDuplicates: (paths) => ipcRenderer.invoke('dup:dismiss', paths),
-  onDuplicateProgress: (cb) => ipcRenderer.on('dup:progress', (ev, p) => cb(p)),
-  exportTags: (format) => ipcRenderer.invoke('export:save', format)
+  saveTable: (format, paths) => ipcRenderer.invoke('export:save', { format, paths }),
+  pickFolder: () => ipcRenderer.invoke('tags:pickFolder'),
+  writeTags: (payload) => ipcRenderer.invoke('tags:write', payload),
+  stopWriting: () => ipcRenderer.invoke('tags:stopWriting'),
+  onWriteProgress: (cb) => ipcRenderer.on('tags:progress', (ev, p) => cb(p))
 });

@@ -1,30 +1,29 @@
 # LEVER_TAG
 
-Shows what is in a music folder, plays it at one loudness, finds duplicates and tags tracks.
+Tags your tracks for sync and library work, using Google's Gemini with your own key.
 
-![The LEVER_TAG window: a list of tracks with tempo, key, loudness and tags, one track playing, and its details at the side.](media/main.png)
+![The LEVER_TAG window: a list of tracks with tempo, key, genre and moods, and one track's tags at the side.](media/main.png)
 
 ## What it does and why
 
-A folder of finished and half-finished music is hard to see into. Which of these is the master? How fast is it, and in what key? Is this the same piece as that one under an older name? Which tracks would suit a calm documentary scene? Answering those by hand means opening files one at a time and keeping notes somewhere else.
+Pitching music for film, television and libraries means describing every track: genre, moods, instruments, what kind of scene it suits, tempo, key, and a sentence a music supervisor can read in two seconds. Writing that for a whole catalogue takes days that could go into the music.
 
-LEVER_TAG does that looking for you, so you can get back to the music:
+LEVER_TAG does one thing: you give it tracks, and it gives them back described.
 
-1. **It lists what is in your folders.** Point it at a folder and it works out which files are tracks, which are masters or premasters, and which folders hold stems. It reads tempo from file names when it is there.
-2. **It plays everything at one loudness.** A quiet premaster and a loud master can be compared fairly. One button turns this off.
-3. **It finds duplicates.** It compares the sound itself, so the same recording is found whatever the files are called, and across WAV and AIFF. It also points out files that are probably the same piece.
-4. **It tags your tracks.** Tempo, key, loudness, true peak and length are measured on your computer. Genre, moods, instruments, use cases, scenes and a short description come either from AI, using your own key, or from you, by hand. The table saves as CSV or JSON.
+1. **It listens.** A small copy of each track goes to Google's Gemini, using your own key. Gemini describes what it hears: genre, subgenres, moods, emotions, instruments, vocals, energy, use cases, scenes and a short description.
+2. **It keeps the words consistent.** The AI must choose from fixed lists of words made for sync and library music, so every track is described in the same terms and a search for "tense" finds all of them.
+3. **It measures what can be measured.** Tempo and key are worked out on your own computer, not guessed by the AI.
+4. **You stay in charge.** Listen, read what came back, and change anything that is wrong.
+5. **The tags go where you need them.** Save a table (CSV or JSON) for a library's bulk upload, make tagged copies of the tracks, or write the tags into your own files.
 
-The tags use a fixed list of words made for sync and library music, so every track is described in the same terms.
-
-It only reads your music. It never renames, moves, changes or deletes your files, and it does not write tags into them.
+Your files are only read, with one exception that you have to ask for twice: "Write tags into your files".
 
 ## What it needs
 
-- **macOS 13 or later**, on Apple-silicon or Intel Macs. The Mac download is built and start-tested automatically; it has not yet been used by a person from the download.
-- **Windows 10 or 11**, 64-bit. The Windows download is built and start-tested automatically; it has not yet been used by a person on Windows.
+- **macOS 13 or later**, on Apple-silicon or Intel Macs. The Mac download is built and start-tested automatically. The Mac download of version 0.1.0 was opened and used by a person; this version's has not been yet.
+- **Windows 10 or 11**, 64-bit. The Windows download is built and start-tested automatically. No version has been used by a person on Windows yet.
 - Nothing else. The downloads carry everything they need.
-- Optional: a Google Gemini API key, only if you want AI to describe your tracks.
+- A Google Gemini API key of your own. Making one is free; Google bills heavier use. See "Your own key" below.
 
 During development the program was run from its source on macOS, and tested end to end on Linux with a stand-in for the AI service.
 
@@ -59,45 +58,75 @@ You do not need to switch off your system's protection, and you should not.
 - **macOS:** put LEVER_TAG in the Trash. To remove what it remembers as well, delete the folder `Library/Application Support/Leverware/lever-tag` inside your home folder.
 - **Windows:** delete the `lever-tag` folder. To remove what it remembers as well, press Windows+R, type `%APPDATA%\Leverware` and delete the `lever-tag` folder there.
 
-That folder is the only place LEVER_TAG writes to: your list of folders, what was measured and tagged, the AI key if you saved one, and the window size. Temporary WAV copies of AIFF files, made for playback, go to the system's temporary folder and are removed when the program closes.
+That folder is where LEVER_TAG keeps its own things: your list of tracks, their tags, the AI key and the window size. Temporary WAV copies of AIFF files, made for playback, go to the system's temporary folder and are removed when the program closes. Tables and tagged copies go only where you choose, and your own files are written to only by "Write tags into your files".
 
 ## How to use it
 
-The most common case: press **Add a folder**, choose a folder of music, then press `>` beside a track to hear it.
+The most common case:
 
-- **Add a folder** picks a folder of music. You can add several. **Look again** reads them again after you have changed files.
-- **Measure** works out tempo, key, loudness, true peak and length. This happens on your computer, is free, and needs no internet. With nothing ticked it measures every track that has not been measured yet; tick tracks to measure only those.
-- **Play** any row with its `>` button, or press space to pause. A track that has not been measured is measured first, which takes a few seconds, so the loudness is right from the first note. The **Same loudness** button turns the matching off and on; the words beside it say how far the track is being turned up or down.
-- **Find duplicates** reads every file once (later runs are quick) and lists files with exactly the same sound, and files that are probably the same piece: the same length, with a similar name or the same tempo. A track's own master and premaster are not listed against each other. Listen, use **Show in folder**, and tidy up yourself. **These are different** makes a group stop appearing.
-- **Describe with AI** describes tracks. With nothing ticked it describes every track that has no tags yet. Before anything is sent, the window says what will go where, and waits for you to press **Send to Google**.
-- **Tag by hand** needs no key and no internet. Press a track's name, then **Tag by hand**, or **Change tags** to correct what the AI wrote. You pick from the same lists the AI has to use, so every track is described in the same words.
-- **Save table** saves one row per track as CSV (for Excel, Numbers or Google Sheets) or JSON.
-- Press a track's name to see everything about it. Escape closes whatever is open, or stops a job that is running.
+1. Press **Add your AI key** and paste your Gemini key. This is done once.
+2. Press **Add tracks** or **Add a folder**, or drop files or a folder on the window. With a folder, choose what to leave out.
+3. Press **Tag with AI**. The window says what will be sent and waits for you to press **Send to Google**.
+4. Press a track's name to read its tags, and `>` to listen. **Change tags** corrects anything.
+5. Press **Save tags**.
 
-### Using AI with your own key
+More detail:
 
-Describing uses Google's Gemini, because it is a model that can listen to audio.
+- **Add a folder** finds every audio file in it, however deep, and then asks what to leave out. Type the words you use for stems, premasters or alternate versions, such as `stems, premaster, PM`, and files with those words in their name or folder are left out; the window shows how many before anything is added. A word counts where it starts a word in the name, so `PM` leaves out `Song PM.wav` but not `Song 120bpm.wav`. Leave the box empty to add everything. Your words are remembered. Files picked one by one are added as they are.
+- **Tag with AI** with nothing ticked tags every track that has no tags yet. Tick tracks to tag only those, or to tag them again. A bar and a line of words show which track is in hand and what is happening to it. **Stop** ends the run after the track in hand.
+- A tempo written in a file name, such as `Low Tide 113bpm.wav`, is trusted over the measurement.
+- **Change tags** offers the same lists of words the AI chooses from, plus scenes and the description in your own words. **Write tags by hand** does the same for a track the AI has not tagged.
+- **Take off the list** removes ticked tracks from the list. Their files are not touched, and adding them again brings their tags back.
+- The list and the tags are remembered between runs. Escape closes whatever is open, or stops a job.
 
-1. Make a key at <https://aistudio.google.com/apikey>.
-2. In LEVER_TAG press **Add an AI key**, paste it, press **Ask Google which models this key can use**, choose a model and save.
+### Saving the tags
+
+**Save tags** applies to the ticked tracks, or to every track shown. It offers three things:
+
+- **A table.** CSV opens in Excel, Numbers and Google Sheets and suits bulk uploads to libraries. JSON is for other programs. One row per track; lists inside a cell are separated by semicolons.
+- **Tagged copies.** A copy of each track with the tags inside it goes into a folder you pick. Your own files are only read. A file with the same name already in that folder is never replaced.
+- **Into your files.** The tags are written inside your own files. The window first says exactly what will change and waits for **Write tags into N files**.
+
+Tags can be written into WAV, AIFF, MP3 and FLAC files. The sound is never decoded or re-encoded: the file is rebuilt with the tags added, the sound in the new file is compared with the original byte for byte, and only then is it kept.
+
+| Tag | MP3, WAV, AIFF (ID3) | FLAC | WAV also (INFO) |
+| --- | --- | --- | --- |
+| Genre | `TCON` | `GENRE` | `IGNR` |
+| Tempo | `TBPM` | `BPM` | |
+| Key, as `Am` or `F#` | `TKEY` | `INITIALKEY` | |
+| Moods | `TXXX:MOOD` (and `TMOO` in a v2.4 tag) | `MOOD` | |
+| Description | `COMM` | `COMMENT`, `DESCRIPTION` | `ICMT` |
+| Keywords | `TXXX:KEYWORDS` | `KEYWORDS` | `IKEY` |
+| Subgenre, emotions, energy, tempo feel, instruments, lead instrument, vocals, use cases, scenes, dynamics, Camelot | `TXXX` with that name | a line with that name | |
+
+A genre, tempo, key, mood or comment already in the file is replaced. Title, artist, artwork and everything else are kept.
+
+### Your own key
+
+Tagging uses Google's Gemini, because it is a model that can listen to audio.
+
+1. Make a key at <https://aistudio.google.com/apikey>, signed in with a Google account.
+2. In LEVER_TAG press **Add your AI key**, paste it and save. **Ask Google which models this key can use** checks the key and lets you pick another model.
 
 What you should know:
 
-- **What is sent.** For each track you choose: a mono, low-quality copy of the audio made for this purpose, the track's name, and its length. Tracks over six minutes are sent as three excerpts. It goes to Google's Gemini service and nowhere else. Checking a key sends only the key, to Google.
+- **What is sent.** For each track you choose: a mono, low-quality copy of the audio made for this purpose, the track's name as taken from the file name, and its length. With them go the fixed instructions and word lists that tell Gemini how to answer. Nothing else is sent: no file paths, no other tags, and not the measured tempo or key. Tracks over six minutes are sent as three excerpts. It goes to Google's Gemini service and nowhere else. Checking a key sends only the key, to Google.
 - **Cost.** Google bills the account the key belongs to. LEVER_TAG takes nothing. Audio is counted by its length; with the Flash models a three-minute track has cost well under one US cent, and free keys have a daily limit. Prices change, so check Google's price list for the model you pick.
-- **Where the key is kept.** In one file in LEVER_TAG's own data folder, readable only by your user account. On Windows it is also encrypted by the system. It is never written to your music folders or to a saved table.
+- **Where the key is kept.** In one file in LEVER_TAG's own data folder, readable only by your user account. On Windows it is also encrypted by the system. It is never written into your tracks or into a saved table.
 - Nothing is sent at start-up or in the background. There is no account, no tracking and no update check.
 
 ## Known limits
 
-- Neither download has been used by a person yet. Both are built and start-tested automatically. Please report what you find.
-- AI description has been tested against a stand-in for Google's service, not yet with a real key.
+- The Mac download of version 0.1.0 was tried by a person. The Windows download has never been used by a person, and this version's downloads are so far only built and start-tested automatically. Please report what you find.
+- Tagging has been tested against a stand-in for Google's service, not yet with a real key.
+- Written tags were read back with ffprobe. Which fields a given library, player or DAW shows has not been checked program by program. The named fields (`TXXX`) are shown by tag editors and ignored by most players.
 - The tags are built for sync and library work. The lists of words, and the instruction given to the AI, describe music the way a music supervisor searches for it: the use cases are all media uses, and the genres lean toward production music. Contemporary classical, choral and regional styles have few words of their own. The lists cannot be changed from the window yet; they are the files in `vocab/`.
-- Only Google Gemini is supported for AI, because describing needs a model that accepts audio.
-- Tags are kept in LEVER_TAG's own list. They are not written into your audio files.
-- Tagging by hand is one track at a time.
-- A single file over 600 MB is not measured.
-- Tempo and key are estimates. Where the measurement is unsure, or disagrees with the AI or the file name, the track is marked "has notes" and its details say why.
+- The AI can be wrong. Read what it wrote before you send it to anyone.
+- Tags cannot be written into M4A and OGG files; those go into a table only. Very large WAV files in the RF64 format, and MP3 files with a very old kind of tag (ID3v2.2), are left as they are, and the window says so.
+- "Write tags into your files" cannot be taken back from inside LEVER_TAG. Use tagged copies if you want your files left exactly as they are.
+- Only Google Gemini is supported, because tagging needs a model that accepts audio.
+- A single file over 600 MB is not tagged.
+- Tempo and key are estimates. Where the measurement is unsure, or disagrees with the AI or the file name, the track's details say so.
 - The interface is in English only.
 
 ## Made with AI
@@ -124,12 +153,13 @@ npm test
 | `preload.js` | The only bridge to the window. |
 | `renderer/` | The window: sections, table, player, second views. Decodes audio with the browser engine. |
 | `renderer/fonts/` | Fragment Mono, the typeface, with its licence. |
-| `lib/scan.js` | Read-only folder scanner. |
-| `lib/dsp.js` | Tempo, key, LUFS, true peak. Runs in a Web Worker and in Node. |
+| `lib/files.js` | Finds the audio in what was picked or dropped. Read-only. |
+| `lib/dsp.js` | Tempo and key, measured on the computer. Runs in a Web Worker and in Node. |
 | `lib/tagger.js` | Prompt, word-list checks, merge rules and the Gemini request. |
-| `lib/fingerprint-worker.js`, `lib/duplicates.js` | Audio fingerprints and duplicate grouping. |
+| `lib/tagwrite.js` | Writes tags into WAV, AIFF, MP3 and FLAC without touching the sound. |
+| `lib/export.js` | The CSV and JSON table, and the fields that go into a file. |
 | `lib/audioconv.js` | AIFF to WAV in memory, for playback and decoding. |
-| `lib/library.js`, `lib/keystore.js`, `lib/export.js` | Saved state, the AI key, CSV and JSON. |
+| `lib/library.js`, `lib/keystore.js` | Saved state and the AI key. |
 | `vocab/` | The fixed lists of words used for tags. |
 | `build/` | The icon, the build scripts and the short README that goes into each download. |
 | `test/` | `npm test`, using Node's built-in test runner. |

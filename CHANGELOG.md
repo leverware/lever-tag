@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.0 - 2026-12-27
+
+LEVER_TAG now does one thing: it tags tracks for sync and library work. Everything that was not part of that has been taken out.
+
+Added
+
+- Tags can leave the program three ways: a CSV or JSON table, tagged copies of the tracks in a folder you pick, or inside your own WAV, AIFF, MP3 and FLAC files. The sound is never re-encoded, and is compared byte for byte after every write.
+- Tracks are added by picking files, picking a folder, or dropping either on the window. With a folder, you say in your own words what to leave out, such as stems or premasters, and see the count before anything is added.
+- Tempo and key are measured as part of tagging. There is no separate step.
+- A bar and a line of words show what is happening to each track while it is tagged.
+- Tags are written out as words a person would write, such as "True Crime", in tables and files.
+
+Removed
+
+- The duplicate finder.
+- Playing every track at one matched loudness. The player now plays tracks as they are.
+- The loudness (LUFS) and true peak measurements, and their columns in the table.
+- The folder list, with its detection of masters, premasters and stems folders. The program now keeps a plain list of the tracks you add.
+- The separate "Measure" button.
+
+Changed
+
+- "Describe with AI" is now "Tag with AI". "Save table" is now "Save tags".
+- The window says exactly what is sent to Google before it is sent: a small copy of the audio, the track's name and its length.
+- The program no longer lets the frame it runs in fetch spelling word lists in the background. Nothing is sent unless you press "Tag with AI" or check a key.
+- If you used 0.1.0: tags you made there are kept, and come back when you add the same files again. Your list of folders is not carried over.
+
 ## 0.1.0 - 2026-12-26
 
 First version.
