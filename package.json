@@ -1,7 +1,7 @@
 {
   "name": "lever-tag",
   "productName": "LEVER_TAG",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "electronVersion": "45.8.2",
   "description": "Tags your tracks for sync and library work, using Google's Gemini with your own key.",
   "main": "main.js",

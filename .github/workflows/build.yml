@@ -4,21 +4,6 @@ on:
 permissions:
   contents: read
 jobs:
-  mac:
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22.24.0
-      - name: Build, sign ad hoc, start test and zip
-        run: bash build/build-mac.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: lever-tag-mac
-          path: lever-tag-mac.zip
-          retention-days: 1
   windows:
     runs-on: windows-latest
     timeout-minutes: 30

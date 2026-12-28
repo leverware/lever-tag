@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 - 2026-12-28
+
+Wording only. The program works as in 0.2.0.
+
+- New: the README and the "AI key" window say that Google handles audio differently for free and paid keys, and where to read Google's terms before sending unreleased music.
+- The security warning is explained more plainly: what it means, and what you can check instead.
+- Said plainly: this version has been used by its maker on a Mac, with a real Gemini key. The Windows download is built and start-tested automatically and has not been used by its maker.
+- The README no longer gives a figure for what tagging costs. Google's price list is the place to look.
+- The Mac download is now built on the publisher's Mac; the Windows download is still built on GitHub.
+
 ## 0.2.0 - 2026-12-27
 
 LEVER_TAG now does one thing: it tags tracks for sync and library work. Everything that was not part of that has been taken out.

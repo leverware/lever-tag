@@ -886,7 +886,8 @@ async function openKeyView() {
   openView('AI KEY', 'your own key for Google\'s Gemini, the service that listens to the tracks.', (v) => {
     block(v,
       el('p', null, 'Tagging uses Google\'s Gemini, because it can listen to audio. Make a key at aistudio.google.com/apikey, signed in with a Google account, and paste it here.'),
-      el('p', 'quiet', 'The key is kept on this computer, in LEVER_TAG\'s own data folder, and is sent only to Google. Google bills the key\'s account for what you send. Free keys have a daily limit.'));
+      el('p', 'quiet', 'The key is kept on this computer, in LEVER_TAG\'s own data folder, and is sent only to Google. Google bills the key\'s account for what you send. Free keys have a daily limit.'),
+      el('p', 'quiet', 'Google handles audio differently for free and paid keys. Check Google\'s terms for your key before you send unreleased music: ai.google.dev/gemini-api/terms'));
 
     const keyField = el('div', 'field inline');
     const keyLabel = el('label', null, 'Key');

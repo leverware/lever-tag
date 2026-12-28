@@ -20,12 +20,10 @@ Your files are only read, with one exception that you have to ask for twice: "Wr
 
 ## What it needs
 
-- **macOS 13 or later**, on Apple-silicon or Intel Macs. The Mac download is built and start-tested automatically. The Mac download of version 0.1.0 was opened and used by a person; this version's has not been yet.
-- **Windows 10 or 11**, 64-bit. The Windows download is built and start-tested automatically. No version has been used by a person on Windows yet.
+- **macOS 13 or later**, on Apple-silicon or Intel Macs. This version has been used by its maker on a Mac, including tagging with a real Gemini key.
+- **Windows 10 or 11**, 64-bit. The Windows download is built and start-tested automatically. Its maker works on a Mac and has not been able to use it on Windows. If you try it, please report what happens, good or bad.
 - Nothing else. The downloads carry everything they need.
 - A Google Gemini API key of your own. Making one is free; Google bills heavier use. See "Your own key" below.
-
-During development the program was run from its source on macOS, and tested end to end on Linux with a stand-in for the AI service.
 
 ## Install
 
@@ -44,11 +42,18 @@ During development the program was run from its source on macOS, and tested end 
 
 ### The security warning
 
-The first time you open LEVER_TAG, your system warns you. This is expected. Leverware programs are not signed with a paid developer certificate, because such a certificate would name its holder. Instead, the source is open for anyone to read, and the SHA-256 checksum of each download is on the release page so you can check that your copy is the published one.
+The first time you open LEVER_TAG, your system warns you that it cannot check who made it. The warning is your system doing its job. Apple and Microsoft remove it only for programs signed with a paid developer certificate, and Leverware programs are free and not signed that way.
 
-To open it anyway:
+What you can check instead:
 
-- **macOS:** try to open LEVER_TAG once and close the warning. Then open System Settings, go to Privacy & Security, scroll down to Security and choose "Open Anyway". Confirm with your password or Touch ID. After that it opens normally.
+- The source is open. Anyone can read what the program does, or build it themselves.
+- The SHA-256 checksum of each download is on the release page, so you can confirm that your copy is the published one.
+
+If you would rather not open an unsigned program, that is a reasonable choice.
+
+To open it:
+
+- **macOS:** try to open LEVER_TAG once and close the warning. Open System Settings, go to Privacy & Security, scroll down to Security and choose "Open Anyway". Confirm with your password or Touch ID. After that it opens normally.
 - **Windows:** in the blue "Windows protected your PC" window, choose "More info", then "Run anyway".
 
 You do not need to switch off your system's protection, and you should not.
@@ -111,14 +116,14 @@ Tagging uses Google's Gemini, because it is a model that can listen to audio.
 What you should know:
 
 - **What is sent.** For each track you choose: a mono, low-quality copy of the audio made for this purpose, the track's name as taken from the file name, and its length. With them go the fixed instructions and word lists that tell Gemini how to answer. Nothing else is sent: no file paths, no other tags, and not the measured tempo or key. Tracks over six minutes are sent as three excerpts. It goes to Google's Gemini service and nowhere else. Checking a key sends only the key, to Google.
-- **Cost.** Google bills the account the key belongs to. LEVER_TAG takes nothing. Audio is counted by its length; with the Flash models a three-minute track has cost well under one US cent, and free keys have a daily limit. Prices change, so check Google's price list for the model you pick.
+- **Check which kind of key you use.** Google treats what you send differently depending on the key. Under Google's Gemini API terms as read on 28 December 2026: with a free key, Google may use what you send to improve its products, and human reviewers may hear it. With a key on a Google Cloud project that has billing switched on, Google says it does not use it that way. For people in the EEA, Switzerland and the UK, Google says the paid rules apply to free keys too. These terms change and this is not legal advice. Read them yourself before you send unreleased or client music: <https://ai.google.dev/gemini-api/terms>
+- **Cost.** Google bills the account the key belongs to. LEVER_TAG takes nothing. Free keys have a daily limit. Prices depend on the model and change, so check Google's price list for the model you pick.
 - **Where the key is kept.** In one file in LEVER_TAG's own data folder, readable only by your user account. On Windows it is also encrypted by the system. It is never written into your tracks or into a saved table.
 - Nothing is sent at start-up or in the background. There is no account, no tracking and no update check.
 
 ## Known limits
 
-- The Mac download of version 0.1.0 was tried by a person. The Windows download has never been used by a person, and this version's downloads are so far only built and start-tested automatically. Please report what you find.
-- Tagging has been tested against a stand-in for Google's service, not yet with a real key.
+- The Windows download has been built and start-tested automatically, but has not been used by its maker. Reports are welcome.
 - Written tags were read back with ffprobe. Which fields a given library, player or DAW shows has not been checked program by program. The named fields (`TXXX`) are shown by tag editors and ignored by most players.
 - The tags are built for sync and library work. The lists of words, and the instruction given to the AI, describe music the way a music supervisor searches for it: the use cases are all media uses, and the genres lean toward production music. Contemporary classical, choral and regional styles have few words of their own. The lists cannot be changed from the window yet; they are the files in `vocab/`.
 - The AI can be wrong. Read what it wrote before you send it to anyone.
