@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 - 2026-12-28
+
+Wording only. The program works as in 0.2.0.
+
+- The "Send to Google" window now says that Google handles audio differently for free and paid keys, and where to read Google's terms. This is the place where it matters.
+- New, in that window and in the README: send only music you are allowed to share.
+- The "Send to Google" window no longer gives a figure for what tagging costs.
+
 ## 0.2.1 - 2026-12-28
 
 Wording only. The program works as in 0.2.0.

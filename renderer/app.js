@@ -605,7 +605,9 @@ async function startTagging(list) {
         ' will be sent to Google\'s Gemini service (' + cfg.model + '), which listens and sends back a description and tags.'),
       el('p', null, 'What goes to Google for each track: that copy of the audio, the track\'s name as taken from the file name, and its length. With them go the fixed instructions and word lists that tell Gemini how to answer. Nothing else: no file paths, no other tags, and not the measured tempo or key.'),
       el('p', 'quiet', 'The copy is mono and low quality, made for this purpose. A track over six minutes is sent as three excerpts. Your files are not changed.'),
-      el('p', 'quiet', 'It uses your own key, and Google bills that key\'s account. With the Flash models a three-minute track has cost well under one US cent, and free keys have a daily limit. Prices change, so check Google\'s price list.'),
+      el('p', null, 'Google handles audio differently for free and paid keys. With a free key, Google may use what you send to improve its products. Check Google\'s terms for your key before you send unreleased music: ai.google.dev/gemini-api/terms'),
+      el('p', null, 'Send only music you are allowed to share. Client work and co-written tracks may need the other people\'s agreement first.'),
+      el('p', 'quiet', 'It uses your own key, and Google bills that key\'s account. Free keys have a daily limit. Prices depend on the model and change, so check Google\'s price list.'),
       already ? el('p', 'quiet', plural(already, 'track') + ' already ' + (already === 1 ? 'has' : 'have') + ' tags and will not be sent. Tick tracks to tag them again.') : null,
       missing ? el('p', 'quiet', plural(missing, 'track') + ' could not be found on disk and will not be sent.') : null,
       again.length ? el('p', null, (again.length === 1 ? 'This track already has tags' : plural(again.length, 'track') + ' already have tags') + '. The new ones will replace them' +
